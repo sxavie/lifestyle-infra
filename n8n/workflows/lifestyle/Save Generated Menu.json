@@ -1,0 +1,505 @@
+{
+  "name": "Save Generated Menu",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "patient/menu/save",
+        "authentication": "jwtAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -1104,
+        112
+      ],
+      "id": "ae838a9f-310c-465c-8ad6-3ed994a21843",
+      "name": "Webhook",
+      "webhookId": "5bc037c2-be10-4462-917c-502f82321a0d",
+      "credentials": {
+        "jwtAuth": {
+          "id": "JD1YTN3exXCA2Aa5",
+          "name": "LifeStyle Secret"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $('Webhook').item.json.body;\n\nreturn [{\n  json: {\n    patient_id: parseInt(body.patient_id),\n    nutritionist_id: $input.first().json.jwtPayload.user_id,\n    status: body.menu_data.status || 'draft',\n    plan_data: body.menu_data,\n    total_avg_calories: body.menu_data.totalDailyCalories || 0\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -656,
+        112
+      ],
+      "id": "c76afc35-7eb5-45cf-a602-eb6a84f1de29",
+      "name": "Format Plan Data"
+    },
+    {
+      "parameters": {
+        "schema": "public",
+        "table": "meal_plans",
+        "columns": {
+          "0": "p",
+          "1": "a",
+          "2": "t",
+          "3": "i",
+          "4": "e",
+          "5": "n",
+          "6": "t",
+          "7": "_",
+          "8": "i",
+          "9": "d",
+          "10": ",",
+          "11": " ",
+          "12": "n",
+          "13": "u",
+          "14": "t",
+          "15": "r",
+          "16": "i",
+          "17": "t",
+          "18": "i",
+          "19": "o",
+          "20": "n",
+          "21": "i",
+          "22": "s",
+          "23": "t",
+          "24": "_",
+          "25": "i",
+          "26": "d",
+          "27": ",",
+          "28": " ",
+          "29": "s",
+          "30": "t",
+          "31": "a",
+          "32": "t",
+          "33": "u",
+          "34": "s",
+          "35": ",",
+          "36": " ",
+          "37": "p",
+          "38": "l",
+          "39": "a",
+          "40": "n",
+          "41": "_",
+          "42": "d",
+          "43": "a",
+          "44": "t",
+          "45": "a",
+          "46": ",",
+          "47": " ",
+          "48": "t",
+          "49": "o",
+          "50": "t",
+          "51": "a",
+          "52": "l",
+          "53": "_",
+          "54": "a",
+          "55": "v",
+          "56": "g",
+          "57": "_",
+          "58": "c",
+          "59": "a",
+          "60": "l",
+          "61": "o",
+          "62": "r",
+          "63": "i",
+          "64": "e",
+          "65": "s",
+          "mappingMode": "defineBelow",
+          "value": {
+            "patient_id": "={{ $json.patient_id }}",
+            "nutritionist_id": "={{ $json.nutritionist_id }}",
+            "status": "={{ $json.status }}",
+            "plan_data": "={{ $json.plan_data }}",
+            "total_avg_calories": "={{ $json.total_avg_calories }}",
+            "created_at": "={{ $now }}"
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "patient_id",
+              "displayName": "patient_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "nutritionist_id",
+              "displayName": "nutritionist_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "plan_data",
+              "displayName": "plan_data",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "object",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "total_avg_calories",
+              "displayName": "total_avg_calories",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -448,
+        112
+      ],
+      "id": "c931e36a-1fb2-4935-9e23-6952ec0e8562",
+      "name": "Insert Plan Master",
+      "credentials": {
+        "postgres": {
+          "id": "E9imhCDVN3R06KKr",
+          "name": "Lifestyle Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const insertedPlan = $input.first().json;\nconst plan_id = insertedPlan.id;\nconst plan_data = insertedPlan.plan_data;\n\nconst mealsToInsert = [];\n\nif (plan_data && plan_data.days) {\n  for (const day of plan_data.days) {\n    if (day.meals) {\n      for (const meal of day.meals) {\n        // Solo insertamos si tenemos el recipe_id de la IA\n        if (meal.recipe_id || meal.recipe_id === 0) {\n          mealsToInsert.push({\n            json: {\n              plan_id: plan_id,\n              day_number: day.dayNumber,\n              meal_type: meal.type,\n              recipe_id: parseInt(meal.recipe_id),\n              is_confirmed: plan_data.status === 'active' || plan_data.status === 'confirmed'\n            }\n          });\n        }\n      }\n    }\n  }\n}\n\n// Si no hay recetas con IDs reales (p.ej. generadas de prueba), retornamos vacio para omitir.\nif (mealsToInsert.length === 0) {\n  return [{ json: { skip: true, plan_id } }];\n}\n\nreturn mealsToInsert;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -224,
+        112
+      ],
+      "id": "498bb5f6-3d95-4879-a130-3229ec00a7c9",
+      "name": "Flatten Days and Meals"
+    },
+    {
+      "parameters": {
+        "schema": "public",
+        "table": "meal_plan_days",
+        "columns": {
+          "0": "p",
+          "1": "l",
+          "2": "a",
+          "3": "n",
+          "4": "_",
+          "5": "i",
+          "6": "d",
+          "7": ",",
+          "8": " ",
+          "9": "d",
+          "10": "a",
+          "11": "y",
+          "12": "_",
+          "13": "n",
+          "14": "u",
+          "15": "m",
+          "16": "b",
+          "17": "e",
+          "18": "r",
+          "19": ",",
+          "20": " ",
+          "21": "m",
+          "22": "e",
+          "23": "a",
+          "24": "l",
+          "25": "_",
+          "26": "t",
+          "27": "y",
+          "28": "p",
+          "29": "e",
+          "30": ",",
+          "31": " ",
+          "32": "r",
+          "33": "e",
+          "34": "c",
+          "35": "i",
+          "36": "p",
+          "37": "e",
+          "38": "_",
+          "39": "i",
+          "40": "d",
+          "41": ",",
+          "42": " ",
+          "43": "i",
+          "44": "s",
+          "45": "_",
+          "46": "c",
+          "47": "o",
+          "48": "n",
+          "49": "f",
+          "50": "i",
+          "51": "r",
+          "52": "m",
+          "53": "e",
+          "54": "d",
+          "mappingMode": "defineBelow",
+          "value": {
+            "is_confirmed": "={{ $json.is_confirmed }}",
+            "plan_id": "={{ $json.plan_id }}",
+            "day_number": "={{ $json.day_number }}",
+            "recipe_id": "={{ $json.recipe_id }}",
+            "meal_type": "={{ $json.meal_type }}"
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "plan_id",
+              "displayName": "plan_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "day_number",
+              "displayName": "day_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "meal_type",
+              "displayName": "meal_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "recipe_id",
+              "displayName": "recipe_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "is_confirmed",
+              "displayName": "is_confirmed",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        0,
+        0
+      ],
+      "id": "4af2a8fd-9e9f-4d31-9f8a-66e7f80f900a",
+      "name": "Insert Meals",
+      "credentials": {
+        "postgres": {
+          "id": "E9imhCDVN3R06KKr",
+          "name": "Lifestyle Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $json.skip }}",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        0,
+        208
+      ],
+      "id": "6914c128-5660-4f95-81c8-3ad4a80527fd",
+      "name": "Check Valid Meals"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\n  \"success\": true,\n  \"message\": \"Menú procesado y guardado en DB\",\n  \"plan_id\": {{ $('Insert Plan Master').item.json.id }}\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        304,
+        112
+      ],
+      "id": "2c497734-183b-42ee-81b3-bf9c1b540aff",
+      "name": "Respond to Webhook"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Format Plan Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Plan Data": {
+      "main": [
+        [
+          {
+            "node": "Insert Plan Master",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Insert Plan Master": {
+      "main": [
+        [
+          {
+            "node": "Flatten Days and Meals",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Flatten Days and Meals": {
+      "main": [
+        [
+          {
+            "node": "Check Valid Meals",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Valid Meals": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Insert Meals",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Insert Meals": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "versionId": "b741b5cb-7122-4752-b5b2-9a26ee1a94a3",
+  "meta": {
+    "instanceId": "24d0001d788540bedff46be4da57fd5905b79182631991e76da252d7cede01d9"
+  },
+  "id": "-yxq0U3Yn4RDrpT0di4MH",
+  "tags": []
+}

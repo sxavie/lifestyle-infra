@@ -1,0 +1,111 @@
+{
+  "name": "Get Ingredients List",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "ingredients",
+        "authentication": "jwtAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "1",
+      "name": "Webhook GET /ingredients",
+      "credentials": {
+        "jwtAuth": {
+          "id": "JD1YTN3exXCA2Aa5",
+          "name": "LifeStyle Secret"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT id, name, calories_per_100g, protein_per_100g, carbs_per_100g, fat_per_100g, is_allergen, allergen_type, base_unit, measure_equivalences FROM ingredients ORDER BY name ASC;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        224,
+        0
+      ],
+      "id": "2",
+      "name": "Get Ingredients DB",
+      "credentials": {
+        "postgres": {
+          "id": "E9imhCDVN3R06KKr",
+          "name": "Lifestyle Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all().map(item => {\n  const i = item.json;\n  return {\n    json: {\n      id: i.id,\n      name: i.name,\n      calories_per_100g: parseFloat(i.calories_per_100g || 0),\n      protein_per_100g: parseFloat(i.protein_per_100g || 0),\n      carbs_per_100g: parseFloat(i.carbs_per_100g || 0),\n      fat_per_100g: parseFloat(i.fat_per_100g || 0),\n      is_allergen: i.is_allergen,\n      allergen_type: i.allergen_type,\n      base_unit: i.base_unit || 'g',\n      measure_equivalences: i.measure_equivalences\n    }\n  };\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        0
+      ],
+      "id": "3",
+      "name": "Format Data"
+    },
+    {
+      "parameters": {
+        "respondWith": "allIncomingItems",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        672,
+        0
+      ],
+      "id": "4",
+      "name": "Respond Webhook"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook GET /ingredients": {
+      "main": [
+        [
+          {
+            "node": "Get Ingredients DB",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Ingredients DB": {
+      "main": [
+        [
+          {
+            "node": "Format Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Data": {
+      "main": [
+        [
+          {
+            "node": "Respond Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

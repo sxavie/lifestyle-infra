@@ -1,0 +1,113 @@
+{
+  "name": "Get Recipes List",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "recipes",
+        "authentication": "jwtAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "1",
+      "name": "Webhook GET /recipes",
+      "credentials": {
+        "jwtAuth": {
+          "id": "JD1YTN3exXCA2Aa5",
+          "name": "LifeStyle Secret"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT r.id, r.name, r.description, r.image_url, r.instructions, r.tags, r.total_calories, r.total_protein, r.total_carbs, r.total_fat, r.prep_time_mins, r.difficulty_level FROM recipes r WHERE r.created_by_nutritionist_id = $1;",
+        "options": {
+          "queryReplacement": "={{ $json.jwtPayload.user_id }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        224,
+        0
+      ],
+      "id": "2",
+      "name": "Get Recipes DB",
+      "credentials": {
+        "postgres": {
+          "id": "E9imhCDVN3R06KKr",
+          "name": "Lifestyle Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all().map(item => {\n  const r = item.json;\n  return {\n    json: {\n      id: r.id,\n      name: r.name,\n      description: r.description,\n      imageUrl: r.image_url,\n      calories: parseFloat(r.total_calories || 0),\n      macros: {\n        protein: parseFloat(r.total_protein || 0),\n        carbs: parseFloat(r.total_carbs || 0),\n        fat: parseFloat(r.total_fat || 0)\n      },\n      prepTimeMins: r.prep_time_mins,\n      difficultyLevel: r.difficulty_level,\n      tags: r.tags || [],\n      category: (r.tags || [])[0] || 'Desayuno'\n    }\n  };\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        0
+      ],
+      "id": "3",
+      "name": "Format Data"
+    },
+    {
+      "parameters": {
+        "respondWith": "allIncomingItems",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        672,
+        0
+      ],
+      "id": "4",
+      "name": "Respond Webhook"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook GET /recipes": {
+      "main": [
+        [
+          {
+            "node": "Get Recipes DB",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Recipes DB": {
+      "main": [
+        [
+          {
+            "node": "Format Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Data": {
+      "main": [
+        [
+          {
+            "node": "Respond Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

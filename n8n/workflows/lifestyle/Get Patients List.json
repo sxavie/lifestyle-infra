@@ -1,0 +1,126 @@
+{
+  "name": "Get Patients List",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "patients",
+        "authentication": "jwtAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "aceb6cde-2619-4581-a3f7-c1a1e66a4c40",
+      "name": "Webhook",
+      "webhookId": "5b10ea77-86e6-4213-b750-989061f5e4b9",
+      "credentials": {
+        "jwtAuth": {
+          "id": "JD1YTN3exXCA2Aa5",
+          "name": "LifeStyle Secret"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT p.id, p.first_name, p.last_name, p.email, EXTRACT(YEAR FROM age(CURRENT_DATE, p.date_of_birth)) as age, mp.created_at as last_menu_date, mp.status as plan_status FROM patients p INNER JOIN nutritionist_patients np ON p.id = np.patient_id LEFT JOIN meal_plans mp ON mp.id = (SELECT id FROM meal_plans WHERE patient_id = p.id ORDER BY created_at DESC LIMIT 1) WHERE np.nutritionist_id = $1",
+        "options": {
+          "queryReplacement": "={{ $json.jwtPayload.user_id }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        224,
+        0
+      ],
+      "id": "25e20efa-ef6a-4912-857f-d9f57b546d34",
+      "name": "Get Patients DB",
+      "credentials": {
+        "postgres": {
+          "id": "E9imhCDVN3R06KKr",
+          "name": "Lifestyle Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all().map(item => {\n  const p = item.json;\n  return {\n    json: {\n      id: p.id,\n      name: `${p.first_name} ${p.last_name}`,\n      email: p.email,\n      age: parseInt(p.age) || 0,\n      initials: `${p.first_name[0]}${p.last_name[0]}`.toUpperCase(),\n      lastMenuDate: p.last_menu_date ? new Date(p.last_menu_date).toLocaleDateString('es-ES', {month:'short', day: 'numeric', year: 'numeric'}) : '',\n      lastMenuPlan: p.plan_status ? 'Plan ' + p.plan_status : 'No asignado',\n      status: p.plan_status === 'active' ? 'Activo' : (p.plan_status === 'draft' ? 'Pendiente' : 'Inactivo'),\n      statusType: p.plan_status === 'active' ? 'success' : (p.plan_status === 'draft' ? 'warning' : 'neutral')\n    }\n  };\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        0
+      ],
+      "id": "ff8c81f4-d641-400a-a9fa-2f6a3cbd2e0f",
+      "name": "Format Data"
+    },
+    {
+      "parameters": {
+        "respondWith": "allIncomingItems",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        672,
+        0
+      ],
+      "id": "fb90c05f-632f-4e93-8a3c-384e861250fd",
+      "name": "Respond Webhook"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Get Patients DB",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Patients DB": {
+      "main": [
+        [
+          {
+            "node": "Format Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Data": {
+      "main": [
+        [
+          {
+            "node": "Respond Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "versionId": "351955ee-d767-4a28-b2e3-8b81253d0433",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "24d0001d788540bedff46be4da57fd5905b79182631991e76da252d7cede01d9"
+  },
+  "id": "Wr_k_aIRoEAGdA4BOb5wz",
+  "tags": []
+}

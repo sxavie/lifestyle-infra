@@ -1,0 +1,253 @@
+{
+  "name": "Auth - Login",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "auth/login",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -608,
+        112
+      ],
+      "id": "c9617e6f-e9dd-4572-a9c3-cad63568902c",
+      "name": "Login Webhook",
+      "webhookId": "3b0f5b9e-a7ff-45f2-aaca-54cbbdaea219"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ !!$json.id }}",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        -208,
+        112
+      ],
+      "id": "cd807b00-60c9-4326-83fc-78b05be12d5c",
+      "name": "User Exists?"
+    },
+    {
+      "parameters": {
+        "jsCode": "const crypto = require('crypto');\nconst user = $('Get User').first().json\n\nconst providedPassword = $('Login Webhook').first().json.body.password;\n\nif (!user || !user.password_hash) {\n  throw new Error('User not found or password not set');\n}\n\n// Generamos el hash de la contraseña provista usando SHA256\nconst hash = crypto.createHash('sha256').update(providedPassword).digest('hex');\n\n// Verificamos si coincide con el de la base de datos\n// NOTA: Esto asume que la DB ahora guarda hashes en SHA256\nif (hash === user.password_hash) {\n  return {\n    user_id: user.id,\n    email: user.email,\n    name: `${user.first_name} ${user.last_name}`\n  };\n} else {\n  throw new Error('Unauthorized');\n}"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "f50f2b14-fb36-456e-b772-c058f9c815c7",
+      "name": "Verify Password"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\n  \"token\": \"{{ $json.token }}\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        400,
+        0
+      ],
+      "id": "fbc182fb-64b1-4d09-ac07-820ef7be319b",
+      "name": "Response Success"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\n  \"status\": \"error\",\n  \"message\": \"Credenciales inválidas\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        0,
+        208
+      ],
+      "id": "25e127e5-4320-4548-a1bd-92868287a654",
+      "name": "Response Error"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT id, first_name, last_name, email, password_hash FROM nutritionists WHERE email = $1",
+        "options": {
+          "queryReplacement": "={{ $json.body.email }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -400,
+        112
+      ],
+      "id": "1e266b3c-c45a-4897-a2ad-e84bff5fef1b",
+      "name": "Get User",
+      "credentials": {
+        "postgres": {
+          "id": "E9imhCDVN3R06KKr",
+          "name": "Lifestyle Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "useJson": true,
+        "claimsJson": "={{ $json }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.jwt",
+      "typeVersion": 1,
+      "position": [
+        192,
+        0
+      ],
+      "id": "45e817ba-ab47-4c91-8794-d1c389d94410",
+      "name": "JWT",
+      "credentials": {
+        "jwtAuth": {
+          "id": "JD1YTN3exXCA2Aa5",
+          "name": "LifeStyle Secret"
+        }
+      }
+    }
+  ],
+  "pinData": {
+    "Login Webhook": [
+      {
+        "json": {
+          "headers": {
+            "host": "api.blackcoffe.org",
+            "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36",
+            "content-length": "59",
+            "accept": "application/json, text/plain, */*",
+            "accept-encoding": "gzip, br",
+            "accept-language": "en-US,en;q=0.9,cs;q=0.8,ms;q=0.7,es;q=0.6",
+            "cdn-loop": "cloudflare; loops=1",
+            "cf-connecting-ip": "2806:230:6020:c00a:d80a:c50f:af28:657b",
+            "cf-ipcountry": "MX",
+            "cf-ray": "9d5125eec9d32e2d-DFW",
+            "cf-visitor": "{\"scheme\":\"https\"}",
+            "content-type": "application/json",
+            "origin": "http://localhost:4200",
+            "priority": "u=1, i",
+            "referer": "http://localhost:4200/",
+            "sec-ch-ua": "\"Not:A-Brand\";v=\"99\", \"Google Chrome\";v=\"145\", \"Chromium\";v=\"145\"",
+            "sec-ch-ua-mobile": "?0",
+            "sec-ch-ua-platform": "\"Windows\"",
+            "sec-fetch-dest": "empty",
+            "sec-fetch-mode": "cors",
+            "sec-fetch-site": "cross-site",
+            "x-forwarded-for": "172.71.166.43",
+            "x-forwarded-host": "api.blackcoffe.org",
+            "x-forwarded-port": "443",
+            "x-forwarded-proto": "https",
+            "x-forwarded-server": "41cab01beb25",
+            "x-real-ip": "172.71.166.43"
+          },
+          "params": {},
+          "query": {},
+          "body": {
+            "email": "malvarez@lifestyle.com",
+            "password": "password123"
+          },
+          "webhookUrl": "https://api.blackcoffe.org/webhook/auth/login",
+          "executionMode": "production"
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Login Webhook": {
+      "main": [
+        [
+          {
+            "node": "Get User",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "User Exists?": {
+      "main": [
+        [
+          {
+            "node": "Verify Password",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Response Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify Password": {
+      "main": [
+        [
+          {
+            "node": "JWT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get User": {
+      "main": [
+        [
+          {
+            "node": "User Exists?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "JWT": {
+      "main": [
+        [
+          {
+            "node": "Response Success",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "versionId": "9869d011-2d89-4156-87b4-cb77a7efa04b",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "24d0001d788540bedff46be4da57fd5905b79182631991e76da252d7cede01d9"
+  },
+  "id": "IGVn9NZedoKnbo3Dwq-e_",
+  "tags": []
+}

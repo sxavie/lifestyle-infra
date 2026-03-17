@@ -1,0 +1,128 @@
+{
+  "name": "Analyze Ingredient AI",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "ingredients/analyze",
+        "authentication": "jwtAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "node-webhook",
+      "name": "Webhook POST /ingredients/analyze",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [ 0, 0 ],
+      "credentials": {
+        "jwtAuth": {
+          "id": "JD1YTN3exXCA2Aa5",
+          "name": "LifeStyle Secret"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ \"Actúa como un nutriólogo experto. Proporciona la información nutricional por exactamente cada 100 gramos de: '\" + $json.body.name + \"'. Determina la 'base_unit' más adecuada y lógica para medir este alimento ('g' para sólidos o polvos, 'ml' para líquidos). Si es leche o derivados totalmente líquidos SIEMPRE usa 'ml'. Además, proporciona equivalencias de medidas MUY COMUNES aplicables y coherentes SOLO para este ingrediente y unidad en particular (ej. si su base_unit es 'ml', 1 taza = 250ml o 240ml; para sólidos: taza, cucharada, pieza grande; etc) definiendo la equivalencia basada en peso o volumen de acuerdo al base_unit real. Devuelve ÚNICAMENTE un objeto JSON válido con este formato extricto: {\\\"base_unit\\\": \\\"g\\\" | \\\"ml\\\", \\\"calories_per_100g\\\": 0.0, \\\"protein_per_100g\\\": 0.0, \\\"carbs_per_100g\\\": 0.0, \\\"fat_per_100g\\\": 0.0, \\\"measure_equivalences\\\": { \\\"nombre de medida lógica 1\\\": 250, \\\"nombre de medida lógica 2\\\": 30 } }. Analiza también alergias, devuelve \\\"is_allergen\\\": true/false, y en caso de que lo sea añade también el \\\"allergen_type\\\" ej 'lacteos'. No devuelvas markdown, ni texto extra. SOLO EL JSON PURO.\" }}"
+      },
+      "id": "node-chain",
+      "name": "Analyze Ingredient",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.4,
+      "position": [ 300, 0 ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "options": {
+          "temperature": 0.1
+        }
+      },
+      "id": "node-model",
+      "name": "OpenAI Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [ 300, 200 ],
+      "credentials": {
+        "openAiApi": {
+          "id": "uDQy59Bj0oGHqAll",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "let raw = $input.item.json.text || $input.item.json.content || '{}';\nraw = raw.replace(/```json/gi, '').replace(/```/g, '').trim();\ntry {\n  return JSON.parse(raw);\n} catch(e) {\n  return { error: 'Invalid JSON', raw };\n}"
+      },
+      "id": "node-parse",
+      "name": "Parse JSON",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [ 600, 0 ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "id": "node-respond",
+      "name": "Respond Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [ 900, 0 ]
+    }
+  ],
+  "connections": {
+    "Webhook POST /ingredients/analyze": {
+      "main": [
+        [
+          {
+            "node": "Analyze Ingredient",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analyze Ingredient": {
+      "main": [
+        [
+          {
+            "node": "Parse JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse JSON": {
+      "main": [
+        [
+          {
+            "node": "Respond Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Analyze Ingredient",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

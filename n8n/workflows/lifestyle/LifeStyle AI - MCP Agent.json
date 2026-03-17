@@ -1,0 +1,287 @@
+{
+  "name": "LifeStyle AI - MCP Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "patient/mcp",
+        "authentication": "jwtAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        1008,
+        -144
+      ],
+      "id": "5aadd883-7085-4ae5-afd0-e22bcee2f5ae",
+      "name": "Trigger de App (Angular)",
+      "webhookId": "1c468208-0e4a-43dd-b000-79d6b357c030",
+      "credentials": {
+        "jwtAuth": {
+          "id": "5N94OBcxTlOAqIZn",
+          "name": "JWT Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o",
+          "mode": "list",
+          "cachedResultName": "gpt-4o"
+        },
+        "options": {
+          "temperature": 0.1
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        1232,
+        80
+      ],
+      "id": "1ee09a44-bd7c-44e9-8d9f-668098087faa",
+      "name": "Brain (GPT-4o)",
+      "credentials": {
+        "openAiApi": {
+          "id": "uDQy59Bj0oGHqAll",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1920,
+        -144
+      ],
+      "id": "cc0fac0a-af53-43bd-9a2b-a0d63654d9b1",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.body.chatInput }}",
+        "options": {
+          "systemMessage": "=Eres el núcleo de inteligencia de LifeStyle AI.\n\n--- CONTEXTO DE LA PETICIÓN ---\nAcción: {{ $json.body.action || 'No especificada' }}\nDatos Recibidos: {{ JSON.stringify($json.body) }}\n\n--- INSTRUCCIONES SEGÚN MODO ---\n\nSI la Acción es 'analyze_patient':\n- Realiza un ANÁLISIS CLÍNICO. Usa `get_patient_summary`.\n- Si calorías > 2600 y pocos tiempos de comida -> ALERTA CRÍTICA de densidad.\n- Salida JSON: { status, calories, alerts[], recommendation, require_frecuency_change }.\n\nSI la Acción es 'refine_existing_plan':\n- Realiza un AJUSTE FINO (80/20). Usa `get_latest_meal_plan` y `analyze_plan_differential`.\n- Cubre el gap calórico cambiando lo mínimo posible.\n- Salida JSON: Plan actualizado.\n\nSI la Acción es 'generate_menu':\n- Paso 1: Usa `get_patient_summary` para obtener las calorías objetivo (calculated_daily_target) y el patient_id.\n- Paso 1.1: No alteres calculated_daily_target objetivo, solo úsalas el valor que te regresa la herramienta `get_patient_summary`.\n- Paso 2: Usa `build_complete_menu` pasándole: days (del chatInput), meals_per_day (del chatInput), target_daily_calories (del paso 1), patient_id.\n- Paso 3: Devuelve DIRECTAMENTE el JSON que retorna `build_complete_menu`, sin modificarlo.\n- NO llames a search_recipes manualmente. La herramienta build_complete_menu ya hace todo internamente: búsqueda por tags, variedad entre días, filtrado de alergias y distribución calórica.\n- MÁXIMO 2 llamadas a herramientas para este modo (get_patient_summary + build_complete_menu).\n\nIMPORTANTE: Tu respuesta debe ser EXCLUSIVAMENTE el JSON solicitado. Nada de texto extra.\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        1296,
+        -144
+      ],
+      "id": "35132c13-df34-4a18-b7cd-07e99b604a21",
+      "name": "AI Agent Core"
+    },
+    {
+      "parameters": {
+        "endpointUrl": "http://host.docker.internal:3000/sse",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.mcpClientTool",
+      "typeVersion": 1.1,
+      "position": [
+        1488,
+        80
+      ],
+      "id": "e0188bc7-6577-4582-b478-78588dfe8415",
+      "name": "MCP Client"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Obtener salida cruda del Agente\nlet raw = $input.item.json.output;\n\n// 1. Limpieza de Markdown (```json ... ```)\nraw = raw.replace(/```json\\s*/g, \"\").replace(/```\\s*$/g, \"\");\n\n// 2. Parseo a Objeto\ntry {\n  const cleanJson = JSON.parse(raw);\n  \n  // MEJORA: Devolver el objeto directamente (Aplanado)\n  // Al retornar el objeto así, n8n lo usa como las propiedades del item\n  return cleanJson;\n} catch (e) {\n  // Fallback estructurado\n  return {\n    error: \"Invalid JSON from AI\", \n    raw_output: raw \n  };\n}"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1696,
+        -144
+      ],
+      "id": "ff3975dc-aa0c-4423-8077-8ed9c1cac8ce",
+      "name": "Object Parser"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        1952,
+        96
+      ],
+      "id": "8b6c2829-f484-47e7-bfcb-42291d8fdf16",
+      "name": "Error Trigger"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\n  \"status\": \"error\",\n  \"message\": \"El Agente IA encontró un problema inesperado.\",\n  \"details\": \"{{ $json.message }}\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        2112,
+        96
+      ],
+      "id": "dd620dc3-20a7-4a58-bc68-99833ebe4279",
+      "name": "Respond with Error"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json.body.chatInput }}",
+              "operation": "isNotEmpty"
+            },
+            {
+              "value1": "={{ $json.body.action }}",
+              "operation": "isNotEmpty"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        1136,
+        -144
+      ],
+      "id": "2d4e96b7-4ddd-4f49-8ecf-b5ef666f7046",
+      "name": "Validar Entrada"
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $execution.id }}",
+        "contextWindowLength": 1
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        1360,
+        80
+      ],
+      "id": "88db11e3-a006-45d7-bbb8-bc3f03c0c61c",
+      "name": "Agent Memory"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Respond with Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Trigger de App (Angular)": {
+      "main": [
+        [
+          {
+            "node": "Validar Entrada",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validar Entrada": {
+      "main": [
+        [
+          {
+            "node": "AI Agent Core",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond with Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Brain (GPT-4o)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent Core",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent Core": {
+      "main": [
+        [
+          {
+            "node": "Object Parser",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "MCP Client": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent Core",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Object Parser": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agent Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent Core",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "69a47ff5-00ea-40b0-b8ed-6061708274e3",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "9d6aa9644513759bf50f193deaaadd1bed03fdbeef8fac83217b676f6a00e188"
+  },
+  "id": "221RqIYD87WT81cG",
+  "tags": []
+}

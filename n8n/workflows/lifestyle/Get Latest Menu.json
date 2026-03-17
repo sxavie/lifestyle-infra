@@ -1,0 +1,101 @@
+{
+  "name": "Get Latest Menu",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "patient/menu/latest",
+        "authentication": "jwtAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "9fa62258-7f5a-4368-9666-58b661595f8c",
+      "name": "Webhook",
+      "webhookId": "14754947-c972-43b6-a52d-a774879b6080",
+      "credentials": {
+        "jwtAuth": {
+          "id": "JD1YTN3exXCA2Aa5",
+          "name": "LifeStyle Secret"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT id, status, plan_data, total_avg_calories FROM meal_plans WHERE patient_id = $1 ORDER BY CASE WHEN status = 'active' THEN 1 ELSE 2 END, created_at DESC LIMIT 1",
+        "options": {
+          "queryReplacement": "={{ $json.query.patient_id }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        224,
+        0
+      ],
+      "id": "b5f3e10f-0ae0-4b2e-9912-3f5ac2bb82e4",
+      "name": "Get Latest DB",
+      "credentials": {
+        "postgres": {
+          "id": "E9imhCDVN3R06KKr",
+          "name": "Lifestyle Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "allIncomingItems",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        448,
+        0
+      ],
+      "id": "c0659a9c-20cd-4ad0-b7c0-905f4f92ce78",
+      "name": "Respond Webhook"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Get Latest DB",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Latest DB": {
+      "main": [
+        [
+          {
+            "node": "Respond Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "versionId": "dfbdba77-38fb-4d8e-aeb0-44c788355a82",
+  "meta": {
+    "instanceId": "24d0001d788540bedff46be4da57fd5905b79182631991e76da252d7cede01d9"
+  },
+  "id": "Q7APSRx7L9zvNF5EDa5eY",
+  "tags": []
+}

@@ -1,0 +1,125 @@
+{
+  "name": "Get Patient Detail",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "patient-detail",
+        "authentication": "jwtAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        16
+      ],
+      "id": "c335d119-9496-40f1-abf1-b5ea3d2883a2",
+      "name": "Webhook",
+      "webhookId": "0b10ea77-patient-detail",
+      "credentials": {
+        "jwtAuth": {
+          "id": "JD1YTN3exXCA2Aa5",
+          "name": "LifeStyle Secret"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT p.id, p.first_name, p.last_name, p.email, p.gender, EXTRACT(YEAR FROM age(CURRENT_DATE, p.date_of_birth)) as age, (SELECT row_to_json(m) FROM patient_measurements m WHERE m.patient_id = p.id ORDER BY measured_at DESC LIMIT 1) as measurement, (SELECT row_to_json(g) FROM patient_goals g WHERE g.patient_id = p.id LIMIT 1) as goal, (SELECT json_agg(mp_data) FROM (SELECT id, status, total_avg_calories, created_at FROM meal_plans WHERE patient_id = p.id ORDER BY created_at DESC LIMIT 5) as mp_data) as meal_plans FROM patients p INNER JOIN nutritionist_patients np ON p.id = np.patient_id WHERE p.id = $1 AND np.nutritionist_id = $2;",
+        "options": {
+          "queryReplacement": "={{ $json.query.id }}, {{ $json.jwtPayload.user_id }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        224,
+        16
+      ],
+      "id": "f75cbe14-841b-4a0d-b4a9-cd9c14aa16d4",
+      "name": "Get Patient DB",
+      "credentials": {
+        "postgres": {
+          "id": "E9imhCDVN3R06KKr",
+          "name": "Lifestyle Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const p = $input.first()?.json;\nif (!p) throw new Error('Patient not found');\n\nconst measurement = p.measurement || {};\nconst goal = p.goal || {};\nconst plans = p.meal_plans || [];\n\nconst cals = parseFloat(goal.calculated_daily_target) || goal.maintenance_calories || 2000;\nconst protein = Math.round((cals * 0.3) / 4);\nconst carbs = Math.round((cals * 0.4) / 4);\nconst fat = Math.round((cals * 0.3) / 9);\n\nreturn {\n  json: {\n    id: p.id,\n    name: `${p.first_name} ${p.last_name}`,\n    email: p.email,\n    age: parseInt(p.age) || 0,\n    gender: p.gender || 'No especificado',\n    initials: `${p.first_name[0]}${p.last_name[0]}`.toUpperCase(),\n    status: 'Activo',\n    measurements: {\n      weight: parseFloat(measurement.weight_kg) || 0,\n      height: parseFloat(measurement.height_cm) || 0,\n      muscleMass: parseFloat(measurement.muscle_mass_kg) || 0,\n      fatPercentage: parseFloat(measurement.fat_percentage) || 0\n    },\n    goals: {\n      targetCalories: Math.round(cals),\n      macros: { protein, carbs, fat },\n      targetType: goal.target_type || 'Mantenimiento'\n    },\n    recentPlans: plans.map(x => ({\n      id: x.id,\n      status: x.status,\n      calories: x.total_avg_calories || 0,\n      createdAt: new Date(x.created_at).toLocaleDateString('es-ES', {month:'short', day: 'numeric', year: 'numeric'})\n    }))\n  }\n};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        16
+      ],
+      "id": "ae4d44db-7825-4dd4-8b71-b12ce85bd778",
+      "name": "Format Data"
+    },
+    {
+      "parameters": {
+        "respondWith": "allIncomingItems",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        672,
+        16
+      ],
+      "id": "a5c7b4c9-9e07-4cd1-88a2-43f90d155cd0",
+      "name": "Respond Webhook"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Get Patient DB",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Patient DB": {
+      "main": [
+        [
+          {
+            "node": "Format Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Data": {
+      "main": [
+        [
+          {
+            "node": "Respond Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "versionId": "89f823df-5767-4457-8bb4-6ed6e2f538b6",
+  "meta": {
+    "instanceId": "24d0001d788540bedff46be4da57fd5905b79182631991e76da252d7cede01d9"
+  },
+  "id": "1leJyQ1GCf00CzmliOVxF",
+  "tags": []
+}

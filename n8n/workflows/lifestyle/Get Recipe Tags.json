@@ -1,0 +1,175 @@
+{
+  "name": "Get Recipe Tags",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "recipes/tags",
+        "authentication": "jwtAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "1045365b-dc4b-4d82-a6b9-3120ed3e0d2e",
+      "name": "Webhook",
+      "webhookId": "59c76597-b939-426a-be44-ecca14e18156",
+      "credentials": {
+        "jwtAuth": {
+          "id": "JD1YTN3exXCA2Aa5",
+          "name": "LifeStyle Secret"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT DISTINCT jsonb_array_elements_text(tags) as tag FROM recipes WHERE tags IS NOT NULL ORDER BY tag ASC;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        224,
+        0
+      ],
+      "id": "67f23302-92da-43ea-aede-e1dcab186527",
+      "name": "Query Tags",
+      "credentials": {
+        "postgres": {
+          "id": "E9imhCDVN3R06KKr",
+          "name": "Lifestyle Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const tags = $input.all().map(item => item.json.tag);\nreturn [{\n  tags: tags\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        0
+      ],
+      "id": "8620fb4e-1046-48fc-9764-d596c7e9f409",
+      "name": "Format Array"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        672,
+        0
+      ],
+      "id": "00c336cd-e81d-4e0c-b59e-3b32ec91650c",
+      "name": "Respond to Webhook"
+    }
+  ],
+  "pinData": {
+    "Webhook": [
+      {
+        "json": {
+          "headers": {
+            "host": "api.blackcoffe.org",
+            "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36",
+            "accept": "application/json, text/plain, */*",
+            "accept-encoding": "gzip, br",
+            "accept-language": "en-US,en;q=0.9,cs;q=0.8,ms;q=0.7,es;q=0.6",
+            "authorization": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoxLCJlbWFpbCI6Im1hbHZhcmV6QGxpZmVzdHlsZS5jb20iLCJuYW1lIjoiTW9uc2VycmF0IEFsdmFyZXoiLCJpYXQiOjE3NzIwNjczMDV9.kaRMTUU5wpBOu4QzpoKjROAD2He0eN1LzUaXj394ieU",
+            "cache-control": "no-cache",
+            "cdn-loop": "cloudflare; loops=1",
+            "cf-connecting-ip": "2806:230:6020:c00a:38a0:7af4:7548:5ca5",
+            "cf-ipcountry": "MX",
+            "cf-ray": "9d45959e0df9f07a-DFW",
+            "cf-visitor": "{\"scheme\":\"https\"}",
+            "origin": "http://localhost:4200",
+            "pragma": "no-cache",
+            "priority": "u=1, i",
+            "referer": "http://localhost:4200/",
+            "sec-ch-ua": "\"Not:A-Brand\";v=\"99\", \"Google Chrome\";v=\"145\", \"Chromium\";v=\"145\"",
+            "sec-ch-ua-mobile": "?0",
+            "sec-ch-ua-platform": "\"Windows\"",
+            "sec-fetch-dest": "empty",
+            "sec-fetch-mode": "cors",
+            "sec-fetch-site": "cross-site",
+            "x-forwarded-for": "172.70.94.185",
+            "x-forwarded-host": "api.blackcoffe.org",
+            "x-forwarded-port": "443",
+            "x-forwarded-proto": "https",
+            "x-forwarded-server": "41cab01beb25",
+            "x-real-ip": "172.70.94.185"
+          },
+          "params": {},
+          "query": {},
+          "body": {},
+          "webhookUrl": "https://api.blackcoffe.org/webhook/recipes/tags",
+          "executionMode": "production",
+          "jwtPayload": {
+            "user_id": 1,
+            "email": "malvarez@lifestyle.com",
+            "name": "Monserrat Alvarez",
+            "iat": 1772067305
+          }
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Query Tags",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Query Tags": {
+      "main": [
+        [
+          {
+            "node": "Format Array",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Array": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "versionId": "09c15860-f801-4ef5-a26f-ead7e87edc50",
+  "meta": {
+    "instanceId": "24d0001d788540bedff46be4da57fd5905b79182631991e76da252d7cede01d9"
+  },
+  "id": "7yvO9nqkaw6bzdOdwqDlM",
+  "tags": []
+}

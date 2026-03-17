@@ -1,0 +1,505 @@
+{
+  "name": "Save Recipe and Ingredients",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "recipes/save",
+        "authentication": "jwtAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "5dafe929-14b0-437b-9613-3b6fcea01228",
+      "name": "Webhook POST /recipes/save",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -64,
+        -96
+      ],
+      "webhookId": "5c4aeb9f-67c8-46f9-b20a-d03f9f7425d7",
+      "credentials": {
+        "jwtAuth": {
+          "id": "5N94OBcxTlOAqIZn",
+          "name": "JWT Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const ingredients = $('Webhook POST /recipes/save').item.json.body.ingredients || [];\nconst recipeId = $input.item.json.id;\n\nconst newIngredients = ingredients.filter(i => !i.id);\nconst existingIngredients = ingredients.filter(i => i.id);\n\nreturn {\n  json: {\n    recipeId,\n    newIngredients,\n    existingIngredients\n  }\n};"
+      },
+      "id": "2b8124db-db98-4ace-9687-515a565e40d3",
+      "name": "Categorize Ingredients",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        336,
+        -96
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $json.newIngredients.length > 0 }}",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "id": "0ba1772f-e65b-4469-974a-ad30a20ba0dd",
+      "name": "Has New Ingredients?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        544,
+        -96
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = [];\nfor (const ing of $input.item.json.newIngredients) {\n  items.push({\n    json: {\n      name: ing.name,\n      calories_per_100g: ing.calories_per_100g || 0,\n      protein_per_100g: ing.protein_per_100g || 0,\n      carbs_per_100g: ing.carbs_per_100g || 0,\n      fat_per_100g: ing.fat_per_100g || 0,\n      measure_equivalences: ing.measure_equivalences || null,\n      is_allergen: ing.is_allergen || false,\n      allergen_type: ing.allergen_type || null,\n      base_unit: ing.base_unit || 'g',\n      measure_name: ing.measure_name || 'g',\n      measure_amount: ing.measure_amount || 0,\n      amount_grams: ing.amount_grams\n    }\n  });\n}\nreturn items;"
+      },
+      "id": "52b925ad-426e-410c-ae78-9b6fa63ac5a6",
+      "name": "Split New Ingredients",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        736,
+        -192
+      ]
+    },
+    {
+      "parameters": {
+        "schema": {
+          "__rl": true,
+          "value": "public",
+          "mode": "list"
+        },
+        "table": {
+          "__rl": true,
+          "value": "ingredients",
+          "mode": "list"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "is_allergen": "={{ $json.is_allergen }}",
+            "allergen_type": "={{ $json.allergen_type }}",
+            "base_unit": "={{ $json.base_unit }}",
+            "name": "={{ $json.name }}",
+            "calories_per_100g": "={{ $json.calories_per_100g }}",
+            "protein_per_100g": "={{ $json.protein_per_100g }}",
+            "carbs_per_100g": "={{ $json.carbs_per_100g }}",
+            "fat_per_100g": "={{ $json.fat_per_100g }}",
+            "measure_equivalences": "={{ $json.measure_equivalences }}"
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "calories_per_100g",
+              "displayName": "calories_per_100g",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "protein_per_100g",
+              "displayName": "protein_per_100g",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "carbs_per_100g",
+              "displayName": "carbs_per_100g",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "fat_per_100g",
+              "displayName": "fat_per_100g",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "is_allergen",
+              "displayName": "is_allergen",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "allergen_type",
+              "displayName": "allergen_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "base_unit",
+              "displayName": "base_unit",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "measure_equivalences",
+              "displayName": "measure_equivalences",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "object",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "f959992d-c2d5-4d81-bbdd-4a7aa37a51a0",
+      "name": "Insert missing Ingredients",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        944,
+        -192
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "Vtgv9kvY2hJLGwse",
+          "name": "LifeStyle Database"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const inserted = $input.all().map(i => i.json);\nconst categorized = $('Categorize Ingredients').item.json;\nconst newIngredientsOriginal = categorized.newIngredients;\n\nconst merged = categorized.existingIngredients.slice();\n\nfor (const ing of inserted) {\n  const original = newIngredientsOriginal.find(n => n.name === ing.name);\n  merged.push({\n    id: ing.id,\n    amount_grams: original ? original.amount_grams : 0,\n    measure_name: original ? (original.measure_name || 'g') : 'g',\n    measure_amount: original ? (original.measure_amount || 0) : 0\n  });\n}\n\nreturn {\n  json: {\n    recipeId: categorized.recipeId,\n    finalIngredients: merged\n  }\n};"
+      },
+      "id": "151d76b9-c85b-4081-8b8d-ee7005da9f90",
+      "name": "Merge all Ingredients (From True)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1136,
+        -192
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const categorized = $('Categorize Ingredients').item.json;\nreturn {\n  json: {\n    recipeId: categorized.recipeId,\n    finalIngredients: categorized.existingIngredients\n  }\n};"
+      },
+      "id": "8e124a8a-15de-4ae2-af0f-bdd78933a43f",
+      "name": "Pass Existing Ingredients (From False)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        736,
+        16
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const recipeId = $input.item.json.recipeId;\nconst items = [];\nfor (const ing of $input.item.json.finalIngredients) {\n  items.push({\n    json: {\n      recipe_id: recipeId,\n      ingredient_id: ing.id,\n      measure_name: ing.measure_name || 'g',\n      measure_amount: ing.measure_amount || 0,\n      amount_grams: ing.amount_grams\n    }\n  });\n}\nreturn items;"
+      },
+      "id": "3dfd6544-3ba5-438a-90c2-bae1356ef3e2",
+      "name": "Split for RecipeIngredients",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1344,
+        -96
+      ]
+    },
+    {
+      "parameters": {
+        "schema": {
+          "__rl": true,
+          "value": "public",
+          "mode": "list"
+        },
+        "table": {
+          "__rl": true,
+          "value": "recipe_ingredients",
+          "mode": "list"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "recipe_id": "={{ $json.recipe_id }}",
+            "ingredient_id": "={{ $json.ingredient_id }}",
+            "measure_name": "={{ $json.measure_name }}",
+            "measure_amount": "={{ $json.measure_amount }}",
+            "amount_grams": "={{ $json.amount_grams }}"
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "recipe_id",
+              "displayName": "recipe_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "ingredient_id",
+              "displayName": "ingredient_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "amount_grams",
+              "displayName": "amount_grams",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "23b7136f-b27e-4a0a-9257-01157bf829c6",
+      "name": "Insert Relation",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1536,
+        -96
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "Vtgv9kvY2hJLGwse",
+          "name": "LifeStyle Database"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\n  \"success\": true,\n  \"message\": \"Recipe and ingredients saved successfully\",\n  \"recipe_id\": {{ $('Categorize Ingredients').item.json.recipeId }}\n}",
+        "options": {}
+      },
+      "id": "fda225bf-424b-4e5f-b183-088db113bc3b",
+      "name": "Respond Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        1744,
+        -96
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO recipes (\n  name,\n  description,\n  image_url,\n  instructions,\n  tags,\n  difficulty_level,\n  prep_time_mins,\n  total_calories,\n  total_protein,\n  total_carbs,\n  total_fat,\n  created_by_nutritionist_id\n) VALUES (\n  '{{ $json.body.name }}',\n  '{{ $json.body.description }}',\n  '{{ $json.body.image_url }}', \n  '{{ JSON.stringify($json.body.instructions) }}'::JSONB,\n  '{{ JSON.stringify($json.body.tags) }}'::JSONB,\n  '{{ $json.body.difficulty_level }}',\n  {{ $json.body.prep_time_mins }},\n  {{ $json.body.total_calories }},\n  {{ $json.body.total_protein }},\n  {{ $json.body.total_carbs }},\n  {{ $json.body.total_fat }},\n  {{ $json.jwtPayload.user_id }}\n) RETURNING id;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        144,
+        -96
+      ],
+      "id": "756eb959-3b87-4b4f-a147-7edd4a0dcd99",
+      "name": "Execute a SQL query",
+      "credentials": {
+        "postgres": {
+          "id": "Vtgv9kvY2hJLGwse",
+          "name": "LifeStyle Database"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook POST /recipes/save": {
+      "main": [
+        [
+          {
+            "node": "Execute a SQL query",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Categorize Ingredients": {
+      "main": [
+        [
+          {
+            "node": "Has New Ingredients?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has New Ingredients?": {
+      "main": [
+        [
+          {
+            "node": "Split New Ingredients",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Pass Existing Ingredients (From False)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split New Ingredients": {
+      "main": [
+        [
+          {
+            "node": "Insert missing Ingredients",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Insert missing Ingredients": {
+      "main": [
+        [
+          {
+            "node": "Merge all Ingredients (From True)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge all Ingredients (From True)": {
+      "main": [
+        [
+          {
+            "node": "Split for RecipeIngredients",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pass Existing Ingredients (From False)": {
+      "main": [
+        [
+          {
+            "node": "Split for RecipeIngredients",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split for RecipeIngredients": {
+      "main": [
+        [
+          {
+            "node": "Insert Relation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Insert Relation": {
+      "main": [
+        [
+          {
+            "node": "Respond Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute a SQL query": {
+      "main": [
+        [
+          {
+            "node": "Categorize Ingredients",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "37ad9585-d9ff-4ca3-bd7a-f7034b7c66cf",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "9d6aa9644513759bf50f193deaaadd1bed03fdbeef8fac83217b676f6a00e188"
+  },
+  "id": "jClicXoCY9wcWQcz",
+  "tags": []
+}
